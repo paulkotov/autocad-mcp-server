@@ -13,6 +13,13 @@ interface DataExchangeResponse {
   error?: DataExchangeError;
 }
 
+/**
+ * Longer than the connector's ExecutionTimeoutMs (60 s by default), which limits how long a
+ * call may wait to start in AutoCAD. AutoCAD then answers with its own timeout error before
+ * this one fires, instead of starting a command whose result Node has already given up on.
+ */
+const DEFAULT_TIMEOUT_MS = 90_000;
+
 interface PendingRequest {
   resolve: (value: unknown) => void;
   reject: (reason: Error) => void;
@@ -100,7 +107,7 @@ export class AutoCadConnectionManager {
     await new Promise<void>((resolve) => wss.close(() => resolve()));
   }
 
-  send<T = unknown>(method: string, params?: unknown, timeoutMs = 60000): Promise<T> {
+  send<T = unknown>(method: string, params?: unknown, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
     return new Promise<T>((resolve, reject) => {
       if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
         reject(new Error("AutoCAD is not connected."));
@@ -194,6 +201,7 @@ export const connectionManager = new AutoCadConnectionManager();
 export async function withAutoCadConnection<T = unknown>(
   method: string,
   params?: unknown,
+  timeoutMs?: number,
 ): Promise<T> {
-  return connectionManager.send<T>(method, params);
+  return connectionManager.send<T>(method, params, timeoutMs);
 }
