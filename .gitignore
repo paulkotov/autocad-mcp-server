@@ -1,0 +1,8 @@
+/docs/superpowers
+node_modules/
+build/
+bin/
+obj/
+.vs/
+*.user
+.cursor/mcp.json
