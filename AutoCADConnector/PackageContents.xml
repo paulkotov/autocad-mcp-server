@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage
+  SchemaVersion="1.0"
+  AutodeskProduct="AutoCAD"
+  Name="AutoCAD MCP Connector"
+  Description="MCP bridge for AutoCAD 2024"
+  AppVersion="1.0.0"
+  ProductType="Application"
+  ProductCode="{7C2A9E14-5B68-4D31-8F0A-6E1D4C9B2A70}">
+  <CompanyDetails Name="MCP" />
+  <Components Description="AutoCAD 2024 MCP connector">
+    <RuntimeRequirements OS="Win64" Platform="AutoCAD*" SeriesMin="R24.3" SeriesMax="R24.3" />
+    <ComponentEntry
+      AppName="AutoCADConnector"
+      Version="1.0.0"
+      ModuleName="./Contents/AutoCADConnector.dll"
+      AppDescription="MCP bridge"
+      LoadOnAutoCADStartup="True" />
+  </Components>
+</ApplicationPackage>

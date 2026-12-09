@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>AutoCADConnector</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWPF>true</UseWPF>
+    <AutoCADDir Condition="'$(AutoCADDir)' == ''">C:\Program Files\Autodesk\AutoCAD 2024</AutoCADDir>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <ProjectReference Include="..\AutoCADCommandDispatcher\AutoCADCommandDispatcher.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="AcCoreMgd">
+      <HintPath>$(AutoCADDir)\AcCoreMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="AcDbMgd">
+      <HintPath>$(AutoCADDir)\AcDbMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="AcMgd">
+      <HintPath>$(AutoCADDir)\AcMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="AdWindows">
+      <HintPath>$(AutoCADDir)\AdWindows.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="PackageContents.xml" />
+    <Content Include="UI\Icons\*.png">
+      <Link>Icons\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <Target Name="DeployBundle" AfterTargets="Build">
+    <PropertyGroup>
+      <BundleRoot>$(APPDATA)\Autodesk\ApplicationPlugins\AutoCADConnector.bundle\</BundleRoot>
+      <BundleContents>$(BundleRoot)Contents\</BundleContents>
+    </PropertyGroup>
+    <MakeDir Directories="$(BundleContents)Commands;$(BundleContents)Logs;$(BundleContents)Icons" />
+    <Copy SourceFiles="$(ProjectDir)PackageContents.xml" DestinationFolder="$(BundleRoot)" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <BundleDlls Include="$(TargetDir)*.dll" />
+      <BundleIcons Include="$(TargetDir)Icons\*.png" />
+    </ItemGroup>
+    <Copy SourceFiles="@(BundleDlls)" DestinationFolder="$(BundleContents)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(BundleIcons)" DestinationFolder="$(BundleContents)Icons\" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
