@@ -142,40 +142,60 @@ namespace AutoCADConnector.Transport
 
         private async Task ReceiveLoop(ClientWebSocket socket, CancellationToken cancellationToken)
         {
-            while (socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
+            // Calls from this connection are answered only on this connection. When it closes,
+            // Node has already failed them, so the ones not started yet must not run at all.
+            // Not linked to cancellationToken: stopping also ends this loop and runs finally.
+            var connection = new CancellationTokenSource();
+            try
             {
-                var raw = await ReceiveTextAsync(socket, cancellationToken).ConfigureAwait(false);
-                if (raw == null)
+                while (socket.State == WebSocketState.Open && !cancellationToken.IsCancellationRequested)
                 {
-                    break;
-                }
+                    var raw = await ReceiveTextAsync(socket, cancellationToken).ConfigureAwait(false);
+                    if (raw == null)
+                    {
+                        break;
+                    }
 
-                if (_queue == null)
-                {
-                    continue;
-                }
+                    if (_queue == null)
+                    {
+                        continue;
+                    }
 
-                // Do not await: a long command (for example one waiting on a modal window)
-                // must not stop this loop from reading the next request or the close frame.
-                _ = RespondAsync(socket, raw, cancellationToken);
+                    // Do not await: a long command (for example one waiting on a modal window)
+                    // must not stop this loop from reading the next request or the close frame.
+                    _ = RespondAsync(socket, raw, connection.Token);
+                }
+            }
+            finally
+            {
+                // Not disposed: RespondAsync tasks may still be reading the token.
+                connection.Cancel();
             }
         }
 
-        private async Task RespondAsync(ClientWebSocket socket, string raw, CancellationToken cancellationToken)
+        private async Task RespondAsync(ClientWebSocket socket, string raw, CancellationToken connection)
         {
             try
             {
-                var response = await _queue.ProcessAsync(raw, cancellationToken).ConfigureAwait(false);
-                if (response == null || socket.State != WebSocketState.Open)
+                var response = await _queue.ProcessAsync(raw, connection).ConfigureAwait(false);
+                if (response == null)
                 {
                     return;
                 }
 
-                await SendAsync(socket, JsonConvert.SerializeObject(response), cancellationToken).ConfigureAwait(false);
+                if (connection.IsCancellationRequested || socket.State != WebSocketState.Open)
+                {
+                    Utils.Logger.Warn(
+                        "A command finished after its connection closed; the result was not delivered. Id: "
+                        + response.Id);
+                    return;
+                }
+
+                await SendAsync(socket, JsonConvert.SerializeObject(response), connection).ConfigureAwait(false);
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            catch (OperationCanceledException) when (connection.IsCancellationRequested)
             {
-                // The connector is stopping.
+                // The connection closed before the call started; it was dropped from the queue.
             }
             catch (Exception ex)
             {

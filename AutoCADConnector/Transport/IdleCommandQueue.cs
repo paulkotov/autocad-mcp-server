@@ -42,6 +42,10 @@ namespace AutoCADConnector.Transport
             _startTimeout = startTimeout;
         }
 
+        /// <param name="cancellationToken">
+        /// Cancelled when the connection that sent <paramref name="raw"/> closes. A call that
+        /// has not started by then is dropped and never runs.
+        /// </param>
         public async Task<Protocol.DataExchangeResponse> ProcessAsync(string raw, CancellationToken cancellationToken)
         {
             Protocol.DataExchangeRequest request;
@@ -99,8 +103,12 @@ namespace AutoCADConnector.Transport
                     Task.Delay(Timeout.Infinite, timeout.Token)).ConfigureAwait(false);
                 if (winner != pending.Started.Task)
                 {
+                    // Start timeout, or the connection that sent the call closed. Mark the call
+                    // dropped before anything else: a call left queued would still run later
+                    // and change the drawing after the caller already got an error.
+                    var dropped = Interlocked.CompareExchange(ref pending.State, 2, 0) == 0;
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (Interlocked.CompareExchange(ref pending.State, 2, 0) == 0)
+                    if (dropped)
                     {
                         return Protocol.DataExchangeResponse.FromError(
                             request.Id,
@@ -110,6 +118,7 @@ namespace AutoCADConnector.Transport
                 }
             }
 
+            // Started already: AutoCAD cannot interrupt it, so wait for the outcome.
             return await pending.Finished.Task.ConfigureAwait(false);
         }
 

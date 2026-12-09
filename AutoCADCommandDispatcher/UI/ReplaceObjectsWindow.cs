@@ -32,7 +32,7 @@ namespace AutoCADCommandDispatcher.UI
             };
             _allMatching = new RadioButton
             {
-                Content = "Все объекты того же типа и слоя",
+                Content = "Все объекты того же типа и слоя (блоки — с тем же именем)",
                 GroupName = "scope"
             };
 

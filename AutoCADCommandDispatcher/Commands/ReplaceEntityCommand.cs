@@ -97,7 +97,7 @@ namespace AutoCADCommandDispatcher.Commands
 
             var transaction = DrawingEdit.Top(database);
             var space = (BlockTableRecord)transaction.GetObject(database.CurrentSpaceId, OpenMode.ForRead);
-            var dxfName = DxfName(source);
+            var kind = KindOf(source, transaction);
             var layer = source.Layer;
             var targets = new List<Entity>();
             foreach (ObjectId id in space)
@@ -112,7 +112,7 @@ namespace AutoCADCommandDispatcher.Commands
                     continue;
                 }
 
-                if (DxfName(entity) == dxfName && entity.Layer == layer)
+                if (entity.Layer == layer && KindOf(entity, transaction) == kind)
                 {
                     targets.Add(entity);
                 }
@@ -203,9 +203,24 @@ namespace AutoCADCommandDispatcher.Commands
             }
         }
 
-        private static string DxfName(Entity entity)
+        /// <summary>
+        /// What makes two entities "the same type" for the All scope. Every block reference
+        /// has the DXF name INSERT, so a reference also carries its block name: replacing all
+        /// "Door" references must leave "Window" references on the same layer alone.
+        /// </summary>
+        private static string KindOf(Entity entity, Transaction transaction)
         {
-            return entity.GetRXClass()?.DxfName ?? entity.GetType().Name;
+            var dxfName = entity.GetRXClass()?.DxfName ?? entity.GetType().Name;
+            if (!(entity is BlockReference reference))
+            {
+                return dxfName;
+            }
+
+            // A dynamic block reference points at an anonymous *U definition whenever its
+            // parameters differ from the defaults. DynamicBlockTableRecord is the named
+            // definition behind it, and for an ordinary block it is the block itself.
+            var definition = (BlockTableRecord)transaction.GetObject(reference.DynamicBlockTableRecord, OpenMode.ForRead);
+            return dxfName + "|" + definition.Name.ToUpperInvariant();
         }
 
         private static string AnchorName(ReplaceAnchor anchor)

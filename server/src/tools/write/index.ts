@@ -64,7 +64,7 @@ export function registerTools(server: McpServer): void {
   registerJsonTool(
     server,
     "replace-entity",
-    "Replace an entity with a copy of another entity. Blocks until AutoCAD shows a modal window where the user chooses only that object or every object of the same type and layer, and an alignment point: lower-left, lower-right, upper-left, upper-right, or center. The sample entity is not deleted.",
+    "Replace an entity with a copy of another entity. Blocks until AutoCAD shows a modal window where the user chooses only that object or every object of the same type and layer (for block references: the same block name), and an alignment point: lower-left, lower-right, upper-left, upper-right, or center. The sample entity is not deleted.",
     "autocad.replaceEntity",
     {
       sourceHandle: z.string(),
