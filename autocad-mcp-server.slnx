@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="AutoCADCommandDispatcher/AutoCADCommandDispatcher.csproj" />
+  <Project Path="AutoCADCommandModel.Tests/AutoCADCommandModel.Tests.csproj" />
+  <Project Path="AutoCADCommandModel/AutoCADCommandModel.csproj" />
+  <Project Path="AutoCADConnector/AutoCADConnector.csproj" />
+</Solution>
