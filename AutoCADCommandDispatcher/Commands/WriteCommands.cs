@@ -225,6 +225,10 @@ namespace AutoCADCommandDispatcher.Commands
             registry.Register(new GetLayersCommand());
             registry.Register(new GetEntitySummaryCommand());
             registry.Register(new GetSelectionCommand());
+            registry.Register(new GetLayoutsCommand());
+            registry.Register(new QueryEntitiesCommand());
+            registry.Register(new GetEntityCommand());
+            registry.Register(new FindTextCommand());
             registry.Register(new CreateLineCommand());
             registry.Register(new CreatePolylineCommand());
             registry.Register(new CreateRectangleCommand());
